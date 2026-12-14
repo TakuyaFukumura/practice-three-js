@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#070a12" />
+    <meta
+      name="description"
+      content="惑星を選び、星々のあいだを漂うインタラクティブな太陽系展示。"
+    />
+    <title>ORBIT — 星々のあいだを漂う</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "DM Sans", "Noto Sans JP", sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        --ink: #f0f3f8;
+        --muted: #9299a9;
+        --line: rgb(255 255 255 / 10%);
+        --glass: rgb(12 16 26 / 72%);
+        --accent: #c9ab7c;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        width: 100%;
+        min-width: 320px;
+        height: 100dvh;
+        min-height: 560px;
+        margin: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse at 50% 50%, #11182a 0%, #080c16 48%, #05070c 100%);
+        color: var(--ink);
+      }
+
+      button {
+        color: inherit;
+        font: inherit;
+      }
+
+      #universe {
+        position: fixed;
+        inset: 0;
+      }
+
+      #universe canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .grain {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        opacity: 0.13;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+      }
+
+      .interface {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .topbar,
+      .intro,
+      .planet-card,
+      .planet-nav,
+      .hint,
+      .view-button {
+        pointer-events: auto;
+      }
+
+      .topbar {
+        position: absolute;
+        top: 0;
+        right: 0;
+        left: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 28px 42px;
+        border-bottom: 1px solid rgb(255 255 255 / 5%);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.22em;
+      }
+
+      .brand-mark {
+        position: relative;
+        display: grid;
+        width: 27px;
+        height: 27px;
+        place-items: center;
+        border: 1px solid rgb(201 171 124 / 60%);
+        border-radius: 50%;
+      }
+
+      .brand-mark::before,
+      .brand-mark::after {
+        position: absolute;
+        width: 5px;
+        height: 5px;
+        content: "";
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 12px var(--accent);
+      }
+
+      .brand-mark::after {
+        width: 19px;
+        height: 8px;
+        border: 1px solid rgb(201 171 124 / 55%);
+        border-radius: 50%;
+        background: transparent;
+        transform: rotate(-35deg);
+      }
+
+      .top-meta {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: #b6bdc9;
+        font-family: "DM Mono", monospace;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+      }
+
+      .status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #89c8a8;
+        box-shadow: 0 0 10px rgb(137 200 168 / 70%);
+      }
+
+      .intro {
+        position: absolute;
+        top: 19%;
+        left: clamp(24px, 7.3vw, 112px);
+        max-width: 400px;
+        animation: arrive 900ms 120ms both;
+      }
+
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 21px;
+        color: var(--accent);
+        font-family: "DM Mono", monospace;
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+
+      .eyebrow::before {
+        width: 24px;
+        height: 1px;
+        content: "";
+        background: var(--accent);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(34px, 4vw, 54px);
+        font-weight: 500;
+        letter-spacing: -0.07em;
+        line-height: 1.2;
+      }
+
+      h1 span {
+        color: #c9ab7c;
+      }
+
+      .intro-copy {
+        max-width: 280px;
+        margin: 18px 0 0;
+        color: #a4abba;
+        font-size: 13px;
+        line-height: 1.9;
+      }
+
+      .planet-card {
+        position: absolute;
+        top: 50%;
+        right: clamp(24px, 7.3vw, 112px);
+        width: 248px;
+        padding: 20px 20px 18px;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        background: linear-gradient(145deg, rgb(20 25 37 / 82%), var(--glass));
+        box-shadow: 0 20px 70px rgb(0 0 0 / 25%);
+        backdrop-filter: blur(18px);
+        transform: translateY(-18%);
+        animation: arrive 900ms 260ms both;
+      }
+
+      .card-kicker {
+        margin: 0 0 10px;
+        color: #888f9e;
+        font-family: "DM Mono", monospace;
+        font-size: 9px;
+        letter-spacing: 0.16em;
+      }
+
+      .planet-name {
+        margin: 0;
+        font-size: 25px;
+        font-weight: 500;
+        letter-spacing: -0.04em;
+      }
+
+      .planet-type {
+        margin: 5px 0 0;
+        color: #b9a98e;
+        font-size: 11px;
+      }
+
+      .planet-description {
+        min-height: 48px;
+        margin: 16px 0 17px;
+        color: #aab1bf;
+        font-size: 11px;
+        line-height: 1.8;
+      }
+
+      .planet-facts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        padding-top: 15px;
+        border-top: 1px solid var(--line);
+      }
+
+      .fact-label {
+        display: block;
+        margin-bottom: 5px;
+        color: #818999;
+        font-family: "DM Mono", monospace;
+        font-size: 8px;
+        letter-spacing: 0.1em;
+      }
+
+      .fact-value {
+        color: #e4e6eb;
+        font-size: 11px;
+      }
+
+      .planet-nav {
+        position: absolute;
+        right: 50%;
+        bottom: 58px;
+        display: flex;
+        gap: 5px;
+        max-width: calc(100vw - 32px);
+        padding: 5px;
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: rgb(10 13 21 / 78%);
+        backdrop-filter: blur(16px);
+        transform: translateX(50%);
+        scrollbar-width: none;
+      }
+
+      .planet-nav::-webkit-scrollbar {
+        display: none;
+      }
+
+      .planet-button {
+        display: flex;
+        min-width: 82px;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border: 1px solid transparent;
+        border-radius: 3px;
+        background: transparent;
+        color: #9da4b2;
+        cursor: pointer;
+        font-size: 10px;
+        transition: border-color 180ms ease, background 180ms ease, color 180ms ease;
+      }
+
+      .planet-button:hover {
+        color: var(--ink);
+      }
+
+      .planet-button[aria-pressed="true"] {
+        border-color: rgb(201 171 124 / 26%);
+        background: rgb(201 171 124 / 10%);
+        color: #e7d4b5;
+      }
+
+      .planet-swatch {
+        width: 8px;
+        height: 8px;
+        flex: 0 0 auto;
+        border-radius: 50%;
+        background: var(--planet-color);
+        box-shadow: 0 0 9px color-mix(in srgb, var(--planet-color), transparent 35%);
+      }
+
+      .hint {
+        position: absolute;
+        bottom: 24px;
+        left: 42px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #828999;
+        font-size: 9px;
+        letter-spacing: 0.03em;
+      }
+
+      .hint-icon {
+        display: grid;
+        width: 20px;
+        height: 20px;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        color: #c8cbd3;
+        font-family: "DM Mono", monospace;
+        font-size: 10px;
+      }
+
+      .view-button {
+        position: absolute;
+        right: 42px;
+        bottom: 24px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 11px;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        background: rgb(10 13 21 / 62%);
+        color: #aeb4c0;
+        cursor: pointer;
+        font-size: 9px;
+        transition: border-color 180ms ease, color 180ms ease;
+      }
+
+      .view-button:hover {
+        border-color: rgb(201 171 124 / 50%);
+        color: var(--ink);
+      }
+
+      @keyframes arrive {
+        from {
+          opacity: 0;
+          translate: 0 10px;
+        }
+
+        to {
+          opacity: 1;
+          translate: 0 0;
+        }
+      }
+
+      @media (max-width: 760px) {
+        body {
+          min-height: 640px;
+        }
+
+        .topbar {
+          padding: 20px 22px;
+        }
+
+        .top-meta {
+          font-size: 8px;
+        }
+
+        .intro {
+          top: 15%;
+          left: 24px;
+          max-width: 265px;
+        }
+
+        .eyebrow {
+          margin-bottom: 13px;
+        }
+
+        h1 {
+          font-size: clamp(28px, 5.2vw, 35px);
+        }
+
+        .intro-copy {
+          max-width: 245px;
+          margin-top: 12px;
+          font-size: 11px;
+        }
+
+        .planet-card {
+          top: auto;
+          right: 18px;
+          bottom: 135px;
+          width: min(230px, calc(100vw - 36px));
+          padding: 15px;
+          transform: none;
+        }
+
+        .planet-name {
+          font-size: 21px;
+        }
+
+        .planet-description {
+          min-height: 0;
+          margin: 10px 0 12px;
+          font-size: 10px;
+        }
+
+        .planet-facts {
+          gap: 8px;
+          padding-top: 11px;
+        }
+
+        .planet-nav {
+          right: 12px;
+          bottom: 62px;
+          left: 12px;
+          justify-content: flex-start;
+          max-width: none;
+          transform: none;
+        }
+
+        .planet-button {
+          min-width: 76px;
+          padding: 9px 10px;
+        }
+
+        .hint {
+          bottom: 22px;
+          left: 20px;
+        }
+
+        .view-button {
+          right: 20px;
+          bottom: 18px;
+        }
+      }
+
+      @media (max-width: 390px) {
+        .top-meta {
+          max-width: 130px;
+          font-size: 7px;
+          letter-spacing: 0.08em;
+        }
+
+        .intro {
+          top: 14%;
+        }
+
+        .intro-copy {
+          max-width: 218px;
+        }
+
+        .planet-card {
+          bottom: 129px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="universe" aria-label="操作できる太陽系の3D展示"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <main class="interface">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>ORBIT</span>
+        </div>
+        <div class="top-meta">
+          <span class="status-dot" aria-hidden="true"></span>
+          SOLAR SYSTEM EXPLORER&nbsp; / &nbsp;01
+        </div>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">A quiet corner of space</p>
+        <h1 id="page-title">星々のあいだを<br /><span>漂う。</span></h1>
+        <p class="intro-copy">
+          太陽系の惑星を選んで、ゆっくり眺めてみよう。<br />
+          ここから、宇宙の旅がはじまります。
+        </p>
+      </section>
+
+      <aside class="planet-card" aria-live="polite" aria-atomic="true">
+        <p class="card-kicker" id="planet-index">PLANET 03 / 08</p>
+        <h2 class="planet-name" id="planet-name">地球</h2>
+        <p class="planet-type" id="planet-type">太陽系で、生命を育む唯一の星</p>
+        <p class="planet-description" id="planet-description">
+          青く輝く海と、幾重にも重なる雲。私たちが暮らす、かけがえのない惑星。
+        </p>
+        <div class="planet-facts">
+          <div>
+            <span class="fact-label">太陽から</span>
+            <span class="fact-value" id="planet-distance">1.00 AU</span>
+          </div>
+          <div>
+            <span class="fact-label">公転周期</span>
+            <span class="fact-value" id="planet-orbit">365.2 日</span>
+          </div>
+        </div>
+      </aside>
+
+      <nav class="planet-nav" id="planet-nav" aria-label="惑星を選択"></nav>
+
+      <div class="hint">
+        <span class="hint-icon" aria-hidden="true">↗</span>
+        ドラッグで回転&nbsp; · &nbsp;スクロールでズーム
+      </div>
+      <button class="view-button" id="view-button" type="button">
+        <span aria-hidden="true">◎</span> 全体を見る
+      </button>
+    </main>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+      const planets = [
+        {
+          id: "sun",
+          name: "太陽",
+          type: "太陽系の中心で輝く恒星",
+          description: "光と熱を放ち、すべての惑星を照らし続ける太陽系の中心。",
+          distance: "中心",
+          orbit: "約46億年",
+          color: "#ffc46b",
+          radius: 2.25,
+          orbitRadius: 0,
+          speed: 0,
+          texture: ["#ffd98a", "#e87938"],
+          index: "STAR",
+        },
+        {
+          id: "mercury",
+          name: "水星",
+          type: "太陽に最も近い惑星",
+          description: "昼と夜の温度差が大きく、クレーターに覆われた小さな惑星。",
+          distance: "0.39 AU",
+          orbit: "88 日",
+          color: "#aaa8a1",
+          radius: 0.48,
+          orbitRadius: 4.1,
+          speed: 0.36,
+          texture: ["#c5c0b3", "#686866"],
+          index: "PLANET 01",
+        },
+        {
+          id: "venus",
+          name: "金星",
+          type: "厚い雲に包まれた惑星",
+          description: "明るい雲に覆われ、地表は太陽系で最も高温になる。",
+          distance: "0.72 AU",
+          orbit: "225 日",
+          color: "#e5bd83",
+          radius: 0.72,
+          orbitRadius: 6.1,
+          speed: 0.27,
+          texture: ["#f1d49a", "#a9683e"],
+          index: "PLANET 02",
+        },
+        {
+          id: "earth",
+          name: "地球",
+          type: "太陽系で、生命を育む唯一の星",
+          description: "青く輝く海と、幾重にも重なる雲。私たちが暮らす、かけがえのない惑星。",
+          distance: "1.00 AU",
+          orbit: "365.2 日",
+          color: "#6da8d9",
+          radius: 0.82,
+          orbitRadius: 8.2,
+          speed: 0.21,
+          texture: ["#4c9f9e", "#173b70"],
+          index: "PLANET 03",
+        },
+        {
+          id: "mars",
+          name: "火星",
+          type: "赤く乾いた、地球のとなり",
+          description: "赤い砂に覆われた大地には、かつて水が流れた痕跡が残る。",
+          distance: "1.52 AU",
+          orbit: "687 日",
+          color: "#dd8869",
+          radius: 0.62,
+          orbitRadius: 10.2,
+          speed: 0.16,
+          texture: ["#e69a72", "#853d32"],
+          index: "PLANET 04",
+        },
+        {
+          id: "jupiter",
+          name: "木星",
+          type: "太陽系最大のガス惑星",
+          description: "大気に浮かぶ大赤斑は、何百年も続く巨大な嵐。",
+          distance: "5.20 AU",
+          orbit: "11.9 年",
+          color: "#d7b08c",
+          radius: 1.45,
+          orbitRadius: 13.5,
+          speed: 0.1,
+          texture: ["#e0c3a2", "#97694f"],
+          index: "PLANET 05",
+        },
+        {
+          id: "saturn",
+          name: "土星",
+          type: "美しい環を持つガス惑星",
+          description: "氷や岩の粒からなる環が、淡い黄金色の惑星を取り巻く。",
+          distance: "9.58 AU",
+          orbit: "29.5 年",
+          color: "#d9c18d",
+          radius: 1.18,
+          orbitRadius: 17,
+          speed: 0.075,
+          texture: ["#e4d3a6", "#9d7953"],
+          index: "PLANET 06",
+          rings: true,
+        },
+        {
+          id: "uranus",
+          name: "天王星",
+          type: "横倒しに自転する氷惑星",
+          description: "青緑色の大気を持ち、ほぼ横向きのまま太陽の周りを回る。",
+          distance: "19.2 AU",
+          orbit: "84 年",
+          color: "#8bcbd0",
+          radius: 0.9,
+          orbitRadius: 20.4,
+          speed: 0.055,
+          texture: ["#b2e2dc", "#55939f"],
+          index: "PLANET 07",
+        },
+        {
+          id: "neptune",
+          name: "海王星",
+          type: "太陽系の最果てにある青い惑星",
+          description: "遠い太陽の光を受けながら、深い青の大気に強い風が吹く。",
+          distance: "30.1 AU",
+          orbit: "165 年",
+          color: "#7297e8",
+          radius: 0.88,
+          orbitRadius: 23.8,
+          speed: 0.04,
+          texture: ["#799de8", "#304a9d"],
+          index: "PLANET 08",
+        },
+      ];
+
+      const container = document.querySelector("#universe");
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x070a12, 0.0025);
+
+      const camera = new THREE.PerspectiveCamera(
+        42,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        180,
+      );
+      camera.position.set(0, 27, 38);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      container.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.045;
+      controls.minDistance = 11;
+      controls.maxDistance = 67;
+      controls.maxPolarAngle = Math.PI * 0.47;
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 0.18;
+
+      scene.add(new THREE.AmbientLight(0x8795b5, 0.55));
+      const sunlight = new THREE.PointLight(0xffd5a0, 850, 90, 1.25);
+      scene.add(sunlight);
+
+      const textureCanvas = document.createElement("canvas");
+      textureCanvas.width = 512;
+      textureCanvas.height = 256;
+      const textureContext = textureCanvas.getContext("2d");
+      const pickable = [];
+      const bodies = new Map();
+      const selectable = planets.filter((planet) => planet.orbitRadius > 0);
+
+      function makePlanetTexture(colors, seed) {
+        const context = textureContext;
+        const gradient = context.createLinearGradient(0, 0, 0, textureCanvas.height);
+        gradient.addColorStop(0, colors[0]);
+        gradient.addColorStop(1, colors[1]);
+        context.fillStyle = gradient;
+        context.fillRect(0, 0, textureCanvas.width, textureCanvas.height);
+
+        let value = seed;
+        const random = () => {
+          value = (value * 16807) % 2147483647;
+          return (value - 1) / 2147483646;
+        };
+
+        for (let i = 0; i < 95; i += 1) {
+          const y = random() * textureCanvas.height;
+          const width = 25 + random() * 155;
+          const height = 1 + random() * 8;
+          context.fillStyle = `rgba(255,255,255,${random() * 0.12})`;
+          context.beginPath();
+          context.ellipse(
+            random() * textureCanvas.width,
+            y,
+            width,
+            height,
+            random() * 0.2,
+            0,
+            Math.PI * 2,
+          );
+          context.fill();
+        }
+
+        const texture = new THREE.CanvasTexture(textureCanvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        return texture;
+      }
+
+      function makeGlowTexture() {
+        const canvas = document.createElement("canvas");
+        canvas.width = 128;
+        canvas.height = 128;
+        const context = canvas.getContext("2d");
+        const gradient = context.createRadialGradient(64, 64, 2, 64, 64, 64);
+        gradient.addColorStop(0, "rgba(255,222,159,0.65)");
+        gradient.addColorStop(0.2, "rgba(255,166,86,0.22)");
+        gradient.addColorStop(1, "rgba(255,145,67,0)");
+        context.fillStyle = gradient;
+        context.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(canvas);
+      }
+
+      function addStars() {
+        const positions = [];
+        const colors = [];
+        const starColor = new THREE.Color();
+        for (let i = 0; i < 1800; i += 1) {
+          const radius = 30 + Math.random() * 85;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          positions.push(
+            radius * Math.sin(phi) * Math.cos(theta),
+            radius * Math.cos(phi),
+            radius * Math.sin(phi) * Math.sin(theta),
+          );
+          starColor.setHSL(0.58 + Math.random() * 0.12, 0.28, 0.6 + Math.random() * 0.36);
+          colors.push(starColor.r, starColor.g, starColor.b);
+        }
+
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+        const material = new THREE.PointsMaterial({
+          size: 0.14,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.84,
+          sizeAttenuation: true,
+        });
+        scene.add(new THREE.Points(geometry, material));
+      }
+
+      function addOrbit(radius) {
+        const points = [];
+        for (let i = 0; i <= 192; i += 1) {
+          const angle = (i / 192) * Math.PI * 2;
+          points.push(new THREE.Vector3(Math.cos(angle) * radius, 0, Math.sin(angle) * radius));
+        }
+        const geometry = new THREE.BufferGeometry().setFromPoints(points);
+        const material = new THREE.LineBasicMaterial({
+          color: 0xb7c0d0,
+          transparent: true,
+          opacity: 0.14,
+        });
+        scene.add(new THREE.LineLoop(geometry, material));
+      }
+
+      addStars();
+
+      planets.forEach((planet, index) => {
+        if (planet.orbitRadius > 0) {
+          addOrbit(planet.orbitRadius);
+        }
+
+        const geometry = new THREE.SphereGeometry(planet.radius, 48, 36);
+        const material =
+          planet.id === "sun"
+            ? new THREE.MeshStandardMaterial({
+                map: makePlanetTexture(planet.texture, index + 7),
+                emissive: new THREE.Color("#ff8b38"),
+                emissiveIntensity: 1.25,
+                roughness: 0.82,
+              })
+            : new THREE.MeshStandardMaterial({
+                map: makePlanetTexture(planet.texture, index + 7),
+                roughness: 0.92,
+                metalness: 0,
+              });
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.userData.planetId = planet.id;
+        mesh.rotation.z = planet.id === "uranus" ? Math.PI * 0.42 : 0;
+        scene.add(mesh);
+        pickable.push(mesh);
+        bodies.set(planet.id, mesh);
+
+        if (planet.id === "sun") {
+          const glow = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map: makeGlowTexture(),
+              color: 0xffc982,
+              transparent: true,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            }),
+          );
+          glow.scale.set(10, 10, 1);
+          mesh.add(glow);
+          const corona = new THREE.Mesh(
+            new THREE.SphereGeometry(planet.radius * 1.12, 32, 24),
+            new THREE.MeshBasicMaterial({
+              color: 0xffa653,
+              transparent: true,
+              opacity: 0.09,
+              side: THREE.BackSide,
+            }),
+          );
+          mesh.add(corona);
+        }
+
+        if (planet.rings) {
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(planet.radius * 1.35, planet.radius * 2.1, 96),
+            new THREE.MeshStandardMaterial({
+              color: "#cdb88e",
+              side: THREE.DoubleSide,
+              transparent: true,
+              opacity: 0.7,
+              roughness: 1,
+            }),
+          );
+          ring.rotation.x = -Math.PI / 2.35;
+          mesh.add(ring);
+        }
+      });
+
+      const nav = document.querySelector("#planet-nav");
+      const buttons = new Map();
+      selectable.forEach((planet) => {
+        const button = document.createElement("button");
+        button.className = "planet-button";
+        button.type = "button";
+        button.dataset.planet = planet.id;
+        button.setAttribute("aria-pressed", "false");
+        button.innerHTML = `<span class="planet-swatch" style="--planet-color:${planet.color}" aria-hidden="true"></span><span>${planet.name}</span>`;
+        button.addEventListener("click", () => selectPlanet(planet.id));
+        nav.appendChild(button);
+        buttons.set(planet.id, button);
+      });
+
+      let selectedId = "earth";
+      const nameElement = document.querySelector("#planet-name");
+      const typeElement = document.querySelector("#planet-type");
+      const descriptionElement = document.querySelector("#planet-description");
+      const indexElement = document.querySelector("#planet-index");
+      const distanceElement = document.querySelector("#planet-distance");
+      const orbitElement = document.querySelector("#planet-orbit");
+
+      function selectPlanet(id) {
+        const planet = planets.find((item) => item.id === id);
+        if (!planet) return;
+        selectedId = id;
+        nameElement.textContent = planet.name;
+        typeElement.textContent = planet.type;
+        descriptionElement.textContent = planet.description;
+        indexElement.textContent =
+          planet.id === "sun" ? "THE SUN / 01" : `${planet.index} / 08`;
+        distanceElement.textContent = planet.distance;
+        orbitElement.textContent = planet.orbit;
+        buttons.forEach((button, planetId) => {
+          button.setAttribute("aria-pressed", String(planetId === id));
+        });
+        controls.autoRotate = false;
+      }
+
+      selectPlanet(selectedId);
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let pointerStart = null;
+      renderer.domElement.addEventListener("pointerdown", (event) => {
+        pointerStart = { x: event.clientX, y: event.clientY };
+      });
+      renderer.domElement.addEventListener("pointerup", (event) => {
+        if (!pointerStart) return;
+        const moved = Math.hypot(
+          event.clientX - pointerStart.x,
+          event.clientY - pointerStart.y,
+        );
+        pointerStart = null;
+        if (moved > 7) return;
+        const bounds = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+        pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const [hit] = raycaster.intersectObjects(pickable, false);
+        if (hit) selectPlanet(hit.object.userData.planetId);
+      });
+
+      document.querySelector("#view-button").addEventListener("click", () => {
+        selectPlanet("earth");
+        camera.position.set(0, 27, 38);
+        controls.target.set(0, 0, 0);
+        controls.autoRotate = true;
+      });
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const elapsed = clock.getElapsedTime();
+        planets.forEach((planet) => {
+          const mesh = bodies.get(planet.id);
+          if (planet.orbitRadius > 0) {
+            const angle = elapsed * planet.speed + planets.indexOf(planet);
+            mesh.position.set(
+              Math.cos(angle) * planet.orbitRadius,
+              0,
+              Math.sin(angle) * planet.orbitRadius,
+            );
+            mesh.rotation.y += 0.0015;
+          } else {
+            mesh.rotation.y += 0.001;
+          }
+        });
+
+        const selected = bodies.get(selectedId);
+        if (selected && selectedId !== "sun") {
+          controls.target.lerp(selected.position, 0.018);
+        } else if (selectedId === "sun") {
+          controls.target.lerp(new THREE.Vector3(0, 0, 0), 0.018);
+        }
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      });
+    </script>
+  </body>
+</html>
